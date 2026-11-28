@@ -1,0 +1,5 @@
+let token=localStorage.getItem('ne-cart-token');let queue=Promise.resolve();
+async function session(){if(!token){const r=await fetch('/api/cart/session',{method:'POST'});if(!r.ok)throw Error('Cart unavailable');token=(await r.json()).token;localStorage.setItem('ne-cart-token',token);}return token;}
+export async function syncCart(){const t=await session();const items=JSON.parse(localStorage.getItem('lc-cart')||'[]').filter(x=>x.database);const r=await fetch('/api/cart',{method:'PUT',headers:{'Content-Type':'application/json','x-cart-token':t},body:JSON.stringify({items})});if(!r.ok)throw Error((await r.json()).error||'Cart sync failed');return r.json();}
+export async function initCart(){try{const t=await session();if(!localStorage.getItem('lc-cart')){const r=await fetch('/api/cart',{headers:{'x-cart-token':t}});if(r.ok)localStorage.setItem('lc-cart',JSON.stringify(await r.json()));}else await syncCart();}catch(e){console.warn(e.message);}}
+window.addEventListener('lc-commerce-change',()=>{queue=queue.catch(()=>{}).then(syncCart).catch(e=>console.warn(e.message));});
